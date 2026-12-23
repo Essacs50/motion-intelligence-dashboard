@@ -3,24 +3,27 @@
     streamlit run app.py
 
 Three pages, as the course asks for:
-  Data    - what the dataset contains: sample rows, class balance, one chart.
-  Models  - pick KNN, SVM or K-means, set its parameters, see metrics and the
+  Data    - what the dataset contains: headline numbers, sample rows, class balance,
+            and the team's Jerk Index feature.
+  Models  - pick KNN, SVM or K-means, set its parameters, see the metrics and the
             confusion matrix on the 9 volunteers the model never trained on.
-  Predict - load a window (or type values) and get the activity with its
-            probability, plus the cluster it falls into.
+  Predict - load a window, type values, or upload a CSV of windows, and get the
+            activity with its probability plus the cluster it falls into.
 
 Every model shown here is fitted on the 21 training volunteers only; the test
 volunteers are used for scoring and for the example windows.
 """
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+import plotly.express as px
+import plotly.graph_objects as go
 import streamlit as st
+from sklearn.decomposition import PCA
+from sklearn.metrics import silhouette_score
 
 from src.clustering import build_pipeline as build_kmeans
 from src.config import ACTIVITY_NAMES, ACTIVITY_NAMES_AR
@@ -32,9 +35,100 @@ from src.models import build_pipeline
 ROOT = Path(__file__).resolve().parent
 RESULTS = ROOT / "results"
 
-st.set_page_config(page_title="Motion Intelligence", page_icon="🏃", layout="wide")
+# ----------------------------------------------------------------- palette
+ACCENT = "#4DA3FF"
+GOOD = "#35C48A"
+BAD = "#FF6B6B"
+MUTED = "#93A1B1"
+GRID = "rgba(147,161,177,0.15)"
+SURFACE = "#161D26"
+SERIES = ["#4DA3FF", "#35C48A", "#F2B84B", "#B57BFF", "#FF7A7A", "#4FD1C5"]
+
+st.set_page_config(page_title="Motion Intelligence", page_icon="🏃", layout="wide",
+                   initial_sidebar_state="collapsed")
+
+# ----------------------------------------------------------------- style
+st.markdown(
+    """
+    <style>
+    .stApp { background: radial-gradient(1200px 600px at 15% -10%, #17222F 0%, #0F141A 55%) fixed; }
+    #MainMenu, footer, header { visibility: hidden; }
+    .block-container { padding-top: 2.2rem; padding-bottom: 3rem; max-width: 1180px; }
+    h1, h2, h3, h4 { letter-spacing: -0.01em; }
+    .hero { margin: 0 0 1.4rem 0; }
+    .hero h1 { font-size: 2.05rem; margin: 0 0 .25rem 0; font-weight: 700; }
+    .hero p { color: #93A1B1; margin: 0; font-size: .95rem; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: 14px; margin: 0 0 1.3rem 0; }
+    .kpi { background: linear-gradient(180deg, #18212B 0%, #141B23 100%);
+           border: 1px solid #24303D; border-radius: 16px; padding: 16px 18px;
+           box-shadow: 0 6px 18px rgba(0,0,0,.28); }
+    .kpi .label { color: #93A1B1; font-size: .78rem; letter-spacing: .06em;
+                  text-transform: uppercase; margin-bottom: .35rem; }
+    .kpi .value { font-size: 1.85rem; font-weight: 700; line-height: 1.1; }
+    .kpi .sub { color: #93A1B1; font-size: .76rem; margin-top: .3rem; }
+    .card { background: #161D26; border: 1px solid #24303D; border-radius: 16px;
+            padding: 16px 18px; box-shadow: 0 6px 18px rgba(0,0,0,.22); margin-bottom: 14px; }
+    .card h4 { margin: 0 0 .2rem 0; font-size: 1.02rem; }
+    .card p.sub { color: #93A1B1; margin: 0 0 .6rem 0; font-size: .82rem; }
+    .row-card { background: #161D26; border: 1px solid #24303D; border-radius: 14px;
+                padding: 12px 14px; margin-bottom: 10px; }
+    .row-card .name { font-weight: 700; font-size: 1.02rem; }
+    .row-card .meta { color: #93A1B1; font-size: .8rem; }
+    .pill { display: inline-block; padding: 2px 9px; border-radius: 999px;
+            font-size: .74rem; font-weight: 600; }
+    .pill.ok { background: rgba(53,196,138,.14); color: #35C48A; border: 1px solid rgba(53,196,138,.35); }
+    .pill.no { background: rgba(255,107,107,.14); color: #FF6B6B; border: 1px solid rgba(255,107,107,.35); }
+    .pill.acc { background: rgba(77,163,255,.14); color: #4DA3FF; border: 1px solid rgba(77,163,255,.35); }
+    div[data-testid="stDataFrame"] { border-radius: 12px; overflow: hidden; }
+    .stButton > button { border-radius: 10px; font-weight: 600; }
+    @media (max-width: 760px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .hero h1 { font-size: 1.55rem; }
+      .kpi .value { font-size: 1.45rem; }
+      .block-container { padding-left: 1rem; padding-right: 1rem; }
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
 
+def hero(title: str, subtitle: str) -> None:
+    st.markdown(f'<div class="hero"><h1>{title}</h1><p>{subtitle}</p></div>',
+                unsafe_allow_html=True)
+
+
+def kpi_grid(items: list[tuple[str, str, str]]) -> None:
+    cards = "".join(
+        f'<div class="kpi"><div class="label">{label}</div>'
+        f'<div class="value">{value}</div><div class="sub">{sub}</div></div>'
+        for label, value, sub in items
+    )
+    st.markdown(f'<div class="kpi-grid">{cards}</div>', unsafe_allow_html=True)
+
+
+def card(title: str, subtitle: str = "") -> None:
+    sub = f'<p class="sub">{subtitle}</p>' if subtitle else ""
+    st.markdown(f'<div class="card"><h4>{title}</h4>{sub}</div>', unsafe_allow_html=True)
+
+
+def style_fig(fig, height: int = 330):
+    fig.update_layout(
+        height=height,
+        margin=dict(l=10, r=10, t=34, b=10),
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(color="#E6EDF3", size=12),
+        legend=dict(bgcolor="rgba(0,0,0,0)", font=dict(color=MUTED)),
+        hoverlabel=dict(bgcolor=SURFACE, font_color="#E6EDF3", bordercolor="#24303D"),
+    )
+    fig.update_xaxes(gridcolor=GRID, zeroline=False, linecolor=GRID)
+    fig.update_yaxes(gridcolor=GRID, zeroline=False, linecolor=GRID)
+    return fig
+
+
+# ----------------------------------------------------------------- data
 @st.cache_data(show_spinner="Loading UCI HAR ...")
 def get_data():
     train, test = load_dataset(with_raw=True)
@@ -66,63 +160,90 @@ def get_model(algorithm: str, params: tuple, with_team_features: bool):
 
 def confusion_figure(cm, title):
     labels = [ACTIVITY_NAMES[i] for i in sorted(ACTIVITY_NAMES)]
-    fig, ax = plt.subplots(figsize=(5.2, 4.2))
-    im = ax.imshow(np.array(cm), cmap="Blues")
-    ax.set_xticks(range(len(labels)), labels, rotation=45, ha="right", fontsize=7)
-    ax.set_yticks(range(len(labels)), labels, fontsize=7)
-    ax.set_xlabel("predicted")
-    ax.set_ylabel("true")
-    ax.set_title(title, fontsize=9)
-    for i, row in enumerate(cm):
-        for j, value in enumerate(row):
-            ax.text(j, i, str(value), ha="center", va="center", fontsize=6,
-                    color="white" if value > np.max(cm) / 2 else "black")
-    fig.colorbar(im, ax=ax, fraction=0.046)
-    fig.tight_layout()
-    return fig
+    fig = go.Figure(go.Heatmap(
+        z=np.array(cm), x=labels, y=labels, colorscale="Blues", showscale=True,
+        hovertemplate="true %{y}<br>predicted %{x}<br>%{z} windows<extra></extra>",
+        colorbar=dict(outlinewidth=0, thickness=12),
+    ))
+    fig.update_layout(title=title)
+    fig.update_yaxes(title="True", autorange="reversed")
+    fig.update_xaxes(title="Predicted", tickangle=-35)
+    return style_fig(fig, height=380)
 
 
-# ------------------------------------------------------------------- pages
+# ----------------------------------------------------------------- pages
 def page_data():
     train, test, team_train, _ = get_data()
-    st.header("Data")
-    st.caption("UCI HAR - smartphone accelerometer and gyroscope, 6 activities, "
-               "30 volunteers. The split is by volunteer, never random.")
+    hero("Motion Intelligence",
+         "Human activity recognition from smartphone motion sensors - Pattern Recognition (PR-2026), "
+         "team Pattern Pulse.")
 
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Training windows", f"{len(train):,}", help="21 volunteers")
-    c2.metric("Test windows", f"{len(test):,}", help="9 different volunteers")
-    c3.metric("Features", f"{train.X.shape[1]}", help="the published 561 UCI HAR features")
-    c4.metric("Team features", f"{team_train.shape[1]}", help="designed by us, from the raw signals")
+    kpi_grid([
+        ("Training windows", f"{len(train):,}", "21 volunteers"),
+        ("Test windows", f"{len(test):,}", "9 different volunteers"),
+        ("Features", f"{train.X.shape[1]}", "published UCI HAR features"),
+        ("Team features", f"{team_train.shape[1]}", "designed by us, from raw signals"),
+    ])
 
-    st.subheader("Sample rows")
-    view = train.X.head(8).iloc[:, :8].copy()
-    view.index.name = "window"
-    st.dataframe(view, use_container_width=True)
-    st.caption(f"Showing 8 of {train.X.shape[1]} features for the first 8 windows.")
+    st.markdown('<div class="card"><h4>What the data is</h4><p class="sub">'
+                'UCI HAR, smartphone accelerometer and gyroscope, six activities, 30 volunteers. '
+                'The split is by volunteer, never random, so the model is always judged on people '
+                'it has never seen. A row is a 2.56 second window (128 readings at 50 Hz), not a '
+                'single reading.</p></div>', unsafe_allow_html=True)
 
-    left, right = st.columns(2)
+    left, right = st.columns(2, gap="medium")
     with left:
-        st.subheader("Class balance")
-        counts = pd.DataFrame({
-            "train": pd.Series(train.y).value_counts().sort_index(),
-            "test": pd.Series(test.y).value_counts().sort_index(),
-        })
-        counts.index = [ACTIVITY_NAMES[i] for i in counts.index]
-        st.bar_chart(counts)
+        with st.container(border=True):
+            st.markdown("**Class balance**")
+            st.caption("Windows per activity in each split. Not equal, so we report macro F1 next to accuracy.")
+            counts = pd.DataFrame({
+                "train": pd.Series(train.y).value_counts().sort_index(),
+                "test": pd.Series(test.y).value_counts().sort_index(),
+            })
+            counts.index = [ACTIVITY_NAMES[i] for i in counts.index]
+            fig = go.Figure()
+            fig.add_bar(x=counts.index, y=counts["train"], name="train",
+                        marker_color=ACCENT, hovertemplate="%{x}<br>train %{y}<extra></extra>")
+            fig.add_bar(x=counts.index, y=counts["test"], name="test",
+                        marker_color="#35C48A", hovertemplate="%{x}<br>test %{y}<extra></extra>")
+            fig.update_layout(barmode="group", bargap=0.28, bargroupgap=0.08)
+            fig.update_xaxes(tickangle=-30)
+            st.plotly_chart(style_fig(fig), use_container_width=True, config={"displayModeBar": False})
+
     with right:
-        st.subheader("One chart: our Jerk Index")
-        df = pd.DataFrame({"jerk_index": team_train.jerk_index,
-                           "activity": [ACTIVITY_NAMES[i] for i in train.y]})
-        st.bar_chart(df.groupby("activity").jerk_index.mean().sort_values())
-        st.caption("Mean jerk per activity. Moving activities sit around 0.09, the three "
-                   "static ones around 0.003: a 31x gap, computed by us from the raw signals.")
+        with st.container(border=True):
+            st.markdown("**Jerk Index, our own feature**")
+            st.caption("Mean jerk per activity. Moving activities sit around 0.09, the three static "
+                       "ones around 0.003: a 31x gap, computed by us from the raw signals.")
+            df = pd.DataFrame({"jerk_index": team_train.jerk_index,
+                               "activity": [ACTIVITY_NAMES[i] for i in train.y]})
+            means = df.groupby("activity").jerk_index.mean().sort_values()
+            colors = [ACCENT if v > 0.01 else "#F2B84B" for v in means.values]
+            fig = go.Figure(go.Bar(x=means.values, y=means.index, orientation="h",
+                                   marker_color=colors,
+                                   hovertemplate="%{y}<br>mean jerk %{x:.4f}<extra></extra>"))
+            fig.update_xaxes(title="mean Jerk Index")
+            st.plotly_chart(style_fig(fig), use_container_width=True, config={"displayModeBar": False})
+
+    with st.container(border=True):
+        st.markdown("**Sample rows**")
+        st.caption(f"Showing 8 of {train.X.shape[1]} features for the first 8 training windows.")
+        view = train.X.head(8).iloc[:, :8].copy()
+        view.index.name = "window"
+        st.dataframe(view, use_container_width=True, height=290)
 
 
 def page_models():
-    st.header("Models")
-    kind = st.selectbox("Algorithm", ["KNN", "SVM (RBF)", "K-means"], index=0)
-    with_team = st.checkbox("Include the two team features", value=False)
+    hero("Models", "Train a model on the 21 training volunteers and score it on the 9 it never saw.")
+
+    if hasattr(st, "segmented_control"):
+        kind = st.segmented_control("Algorithm", ["KNN", "SVM (RBF)", "K-means"],
+                                    default="KNN", selection_mode="single")
+        kind = kind or "KNN"
+    else:
+        kind = st.radio("Algorithm", ["KNN", "SVM (RBF)", "K-means"], horizontal=True)
+
+    with_team = st.toggle("Include the two team features", value=False)
 
     if kind == "K-means":
         k = st.slider("k (clusters)", 2, 10, 6)
@@ -130,47 +251,131 @@ def page_models():
             km = get_kmeans(k)
             train, test, _, _ = get_data()
             labels = km.predict(test.X)
-            st.write(f"Silhouette on the test volunteers: "
-                     f"{__import__('sklearn.metrics', fromlist=['x']).silhouette_score(test.X, labels):.4f}")
-            table = pd.DataFrame({"cluster": labels, "activity": [ACTIVITY_NAMES[i] for i in test.y]})
-            st.dataframe(pd.crosstab(table.cluster, table.activity), use_container_width=True)
+            sil = silhouette_score(test.X, labels)
+            kpi_grid([
+                ("k", f"{k}", "clusters"),
+                ("Silhouette", f"{sil:.4f}", "on the test volunteers"),
+                ("Windows", f"{len(test):,}", "assigned"),
+                ("Test volunteers", "9", "never in training"),
+            ])
+            left, right = st.columns([1.05, 1], gap="medium")
+            with left:
+                with st.container(border=True):
+                    st.markdown("**Cluster against the real activity**")
+                    st.caption("K-means never sees the labels; this table is only how well it agrees.")
+                    table = pd.DataFrame({"cluster": labels,
+                                          "activity": [ACTIVITY_NAMES[i] for i in test.y]})
+                    cross = pd.crosstab(table.cluster, table.activity)
+                    fig = go.Figure(go.Heatmap(
+                        z=cross.values, x=list(cross.columns), y=[f"cluster {c}" for c in cross.index],
+                        colorscale="Blues", showscale=False,
+                        hovertemplate="%{y}<br>%{x}<br>%{z} windows<extra></extra>"))
+                    fig.update_xaxes(tickangle=-35)
+                    st.plotly_chart(style_fig(fig, height=360), use_container_width=True,
+                                    config={"displayModeBar": False})
+            with right:
+                with st.container(border=True):
+                    st.markdown("**Where the clusters sit**")
+                    st.caption("Test windows projected on the first two principal components, coloured by cluster.")
+                    xy = PCA(n_components=2, random_state=42).fit_transform(test.X)
+                    scat = pd.DataFrame({"PC 1": xy[:, 0], "PC 2": xy[:, 1],
+                                         "cluster": [f"cluster {c}" for c in labels]})
+                    fig = px.scatter(scat, x="PC 1", y="PC 2", color="cluster",
+                                     color_discrete_sequence=SERIES, opacity=0.75)
+                    fig.update_traces(marker=dict(size=4, line=dict(width=0)))
+                    st.plotly_chart(style_fig(fig, height=360), use_container_width=True,
+                                    config={"displayModeBar": False})
         return
 
     if kind == "KNN":
-        k = st.slider("k (neighbours)", 1, 31, 21, step=2)
-        weights = st.selectbox("Weights", ["distance", "uniform"])
-        p = st.radio("Distance", [1, 2], horizontal=True,
-                     format_func=lambda v: "Manhattan (p=1)" if v == 1 else "Euclidean (p=2)")
+        c1, c2, c3 = st.columns(3, gap="medium")
+        with c1:
+            k = st.slider("k (neighbours)", 1, 31, 21, step=2)
+        with c2:
+            weights = st.selectbox("Weights", ["distance", "uniform"])
+        with c3:
+            if hasattr(st, "segmented_control"):
+                dist = st.segmented_control("Distance", ["Manhattan (p=1)", "Euclidean (p=2)"],
+                                            default="Manhattan (p=1)", selection_mode="single")
+                dist = dist or "Manhattan (p=1)"
+                p = 1 if dist.startswith("Manhattan") else 2
+            else:
+                p = st.radio("Distance", [1, 2], horizontal=True,
+                             format_func=lambda v: "Manhattan (p=1)" if v == 1 else "Euclidean (p=2)")
         params = (("n_neighbors", k), ("weights", weights), ("p", p))
     else:
-        C = st.select_slider("C (regularisation)", [0.1, 1, 10, 100], value=1)
-        gamma = st.selectbox("gamma", ["scale", 0.01])
+        c1, c2 = st.columns(2, gap="medium")
+        with c1:
+            C = st.select_slider("C (regularisation)", [0.1, 1, 10, 100], value=1)
+        with c2:
+            gamma = st.selectbox("gamma", ["scale", 0.01])
         params = (("C", C), ("gamma", gamma))
 
     if st.button("Train and evaluate", type="primary"):
         pipe, metrics, columns = get_model(
             "knn" if kind == "KNN" else "svm", params, with_team)
-        m1, m2, m3, m4 = st.columns(4)
-        m1.metric("Accuracy", f"{metrics['accuracy']:.3f}")
-        m2.metric("Macro F1", f"{metrics['f1_macro']:.3f}")
-        m3.metric("Macro precision", f"{metrics['precision_macro']:.3f}")
-        m4.metric("Macro recall", f"{metrics['recall_macro']:.3f}")
-        st.caption("Measured on the 9 test volunteers, who are not in the training set.")
-        st.pyplot(confusion_figure(metrics["confusion_matrix"], f"{kind} - confusion matrix"))
-        st.dataframe(pd.DataFrame(metrics["per_class"]).T, use_container_width=True)
         st.session_state["model"] = pipe
         st.session_state["columns"] = columns
         st.session_state["model_name"] = kind
+        st.session_state["metrics"] = metrics
+
+    metrics = st.session_state.get("metrics")
+    if metrics is None:
+        st.info("Pick the settings and press **Train and evaluate**. KNN takes seconds; SVM about a minute.")
+        return
+
+    kpi_grid([
+        ("Accuracy", f"{metrics['accuracy']:.3f}", "on the 9 test volunteers"),
+        ("Macro F1", f"{metrics['f1_macro']:.3f}", "all six activities weighted equally"),
+        ("Macro precision", f"{metrics['precision_macro']:.3f}", "on the test volunteers"),
+        ("Macro recall", f"{metrics['recall_macro']:.3f}", "on the test volunteers"),
+    ])
+
+    left, right = st.columns([1.15, 1], gap="medium")
+    with left:
+        with st.container(border=True):
+            st.plotly_chart(confusion_figure(metrics["confusion_matrix"],
+                                             f"{st.session_state.get('model_name', '')} - confusion matrix"),
+                            use_container_width=True, config={"displayModeBar": False})
+    with right:
+        with st.container(border=True):
+            st.markdown("**Per activity**")
+            st.caption("Precision, recall and F1 for each of the six activities.")
+            per = pd.DataFrame(metrics["per_class"]).T
+            st.dataframe(per, use_container_width=True, height=330)
+
+
+def _prediction_cards(out: pd.DataFrame) -> None:
+    cols = st.columns(2, gap="medium")
+    for i, row in out.reset_index(drop=True).iterrows():
+        ok = row.get("correct")
+        pill = ""
+        if ok is not None and not pd.isna(ok):
+            pill = (f'<span class="pill ok">correct</span>' if bool(ok)
+                    else f'<span class="pill no">missed</span>')
+        truth = (f'<div class="meta">true: {row["true activity"]}</div>'
+                 if "true activity" in row and not pd.isna(row["true activity"]) else "")
+        html = (
+            f'<div class="row-card">'
+            f'<div class="name">{row["predicted activity"]} {pill}</div>'
+            f'<div class="meta">{row["arabic"]} &middot; row {int(row["row"])} &middot; '
+            f'probability {row["probability"]:.3f} &middot; cluster {int(row["cluster"])}</div>'
+            f'{truth}</div>'
+        )
+        with cols[i % 2]:
+            st.markdown(html, unsafe_allow_html=True)
 
 
 def page_predict():
-    st.header("Predict")
-    st.caption("Pick a window from the test volunteers, or paste your own feature values.")
+    hero("Predict", "A window in, the activity with its probability and its cluster out.")
 
     train, test, _, team_test = get_data()
-    source = st.radio("Input", ["Load a window from the test set", "Enter values manually",
-                                "Upload a CSV of windows"],
-                      horizontal=True)
+    options = ["Load a window from the test set", "Enter values manually", "Upload a CSV of windows"]
+    if hasattr(st, "segmented_control"):
+        source = st.segmented_control("Input", options, default=options[0], selection_mode="single")
+        source = source or options[0]
+    else:
+        source = st.radio("Input", options, horizontal=True)
 
     if source == "Upload a CSV of windows":
         model = st.session_state.get("model")
@@ -184,20 +389,28 @@ def page_predict():
             st.caption("The header row is optional. Columns must be the 561 published "
                        "features in the same order as the training data.")
             return
+        bar = st.progress(0, text="Reading the file ...")
         frame = pd.read_csv(up)
         truth = None
         if "true_activity" in frame.columns:
             truth = frame.pop("true_activity")
+        bar.progress(30, text="Checking the columns ...")
         if list(frame.columns) == list(train.X.columns):
             X_new = frame
         elif frame.shape[1] == len(train.X.columns):
             X_new = frame.set_axis(train.X.columns, axis=1)
         else:
+            bar.empty()
             st.error(f"Expected {len(train.X.columns)} feature columns, got {frame.shape[1]}.")
             return
+        bar.progress(60, text=f"Scoring {len(X_new)} windows ...")
         proba = model.predict_proba(X_new)
         pred = model.classes_[proba.argmax(axis=1)]
+        bar.progress(85, text="Assigning clusters ...")
         clusters = get_kmeans(6).predict(X_new)
+        bar.progress(100, text="Done")
+        bar.empty()
+
         out = pd.DataFrame({
             "row": range(1, len(X_new) + 1),
             "predicted activity": [ACTIVITY_NAMES[int(p)] for p in pred],
@@ -208,17 +421,35 @@ def page_predict():
         if truth is not None:
             out.insert(1, "true activity", truth.to_numpy())
             out["correct"] = out["true activity"].to_numpy() == out["predicted activity"].to_numpy()
-        st.dataframe(out, use_container_width=True)
+
         if truth is not None:
-            st.write(f"Correct: {int(out['correct'].sum())} of {len(out)}")
+            hit = int(out["correct"].sum())
+            kpi_grid([
+                ("Windows", f"{len(out)}", "scored from the file"),
+                ("Correct", f"{hit} / {len(out)}", "against the true activity"),
+                ("Mean confidence", f"{out['probability'].mean():.3f}", "of the predicted class"),
+                ("Model", st.session_state.get("model_name", "trained"), "trained in this session"),
+            ])
+        else:
+            kpi_grid([
+                ("Windows", f"{len(out)}", "scored from the file"),
+                ("Mean confidence", f"{out['probability'].mean():.3f}", "of the predicted class"),
+                ("Clusters used", f"{out['cluster'].nunique()}", "out of 6"),
+                ("Model", st.session_state.get("model_name", "trained"), "trained in this session"),
+            ])
+
+        st.markdown("#### Results")
+        _prediction_cards(out)
+        with st.container(border=True):
+            st.dataframe(out, use_container_width=True, height=240)
         return
 
     if source == "Load a window from the test set":
-        idx = st.number_input("Window index", 0, len(test) - 1, 0, step=1)
+        idx = st.number_input("Window index (0 to %d)" % (len(test) - 1), 0, len(test) - 1, 0, step=1)
         row = test.X.iloc[[int(idx)]]
-        st.write(f"True activity of this window: **{ACTIVITY_NAMES[int(test.y[int(idx)])]}**")
+        st.caption(f"True activity of this window: **{ACTIVITY_NAMES[int(test.y[int(idx)])]}**")
     else:
-        st.write("Paste a comma-separated row of 561 values (the order of the cleaned features):")
+        st.caption("Paste a comma-separated row of 561 values (the order of the published features).")
         text = st.text_area("values", height=90)
         if not text.strip():
             st.stop()
@@ -233,10 +464,10 @@ def page_predict():
         st.info("Train a model on the Models page first, then come back here.")
         return
 
-    with_team = st.checkbox("Use the two team features (must match how the model was trained)",
-                            value=False)
+    with_team = st.toggle("Use the two team features (must match how the model was trained)",
+                          value=False)
     if with_team:
-        st.warning("The two team features come from the raw signal window, so they are only "
+        st.caption("The two team features come from the raw signal window, so they are only "
                    "available for windows loaded from the dataset, not for typed values.")
 
     features = row if not (with_team and source.startswith("Load")) else pd.concat(
@@ -245,27 +476,59 @@ def page_predict():
     if hasattr(model, "predict_proba"):
         proba = model.predict_proba(features)[0]
         pred = model.classes_[int(np.argmax(proba))]
-        st.subheader(f"Prediction: {ACTIVITY_NAMES[int(pred)]} "
-                     f"({ACTIVITY_NAMES_AR[ACTIVITY_NAMES[int(pred)]]})")
-        st.write(f"Confidence: **{proba.max():.1%}**")
-        table = pd.DataFrame({"activity": [ACTIVITY_NAMES[int(c)] for c in model.classes_],
-                              "probability": proba}).set_index("activity")
-        st.bar_chart(table)
+        km = get_kmeans(6)
+        cluster = int(km.predict(features)[0])
+        labels = km.predict(test.X)
+        share = pd.Series([ACTIVITY_NAMES[i] for i in test.y[labels == cluster]]).value_counts(
+            normalize=True)
 
-    km = get_kmeans(6)
-    cluster = int(km.predict(features)[0])
-    st.subheader(f"Cluster: {cluster}")
-    labels = km.predict(test.X)
-    share = pd.Series([ACTIVITY_NAMES[i] for i in test.y[labels == cluster]]).value_counts(normalize=True)
-    st.write("This cluster is mostly: " + ", ".join(
-        f"{name} ({p:.0%})" for name, p in share.head(3).items()))
+        kpi_grid([
+            ("Predicted activity", ACTIVITY_NAMES[int(pred)], ACTIVITY_NAMES_AR[ACTIVITY_NAMES[int(pred)]]),
+            ("Confidence", f"{proba.max():.1%}", "of the predicted class"),
+            ("Cluster", f"{cluster}", "from K-means, no labels used"),
+            ("Mostly", share.index[0], f"{share.iloc[0]:.0%} of this cluster"),
+        ])
+
+        left, right = st.columns([1.1, 1], gap="medium")
+        with left:
+            with st.container(border=True):
+                st.markdown("**Probability per activity**")
+                table = pd.DataFrame({"activity": [ACTIVITY_NAMES[int(c)] for c in model.classes_],
+                                      "probability": proba})
+                fig = go.Figure(go.Bar(x=table.probability, y=table.activity, orientation="h",
+                                       marker_color=[ACCENT if a == ACTIVITY_NAMES[int(pred)]
+                                                     else "#3A4A5C" for a in table.activity],
+                                       hovertemplate="%{y}<br>%{x:.3f}<extra></extra>"))
+                fig.update_xaxes(range=[0, 1], title="probability")
+                st.plotly_chart(style_fig(fig, height=300), use_container_width=True,
+                                config={"displayModeBar": False})
+        with right:
+            with st.container(border=True):
+                st.markdown("**This cluster is mostly**")
+                st.caption("Composition of the assigned cluster across the test volunteers.")
+                fig = go.Figure(go.Bar(x=share.values, y=share.index, orientation="h",
+                                       marker_color=SERIES[:len(share)],
+                                       hovertemplate="%{y}<br>%{x:.0%}<extra></extra>"))
+                fig.update_xaxes(range=[0, 1], tickformat=".0%")
+                st.plotly_chart(style_fig(fig, height=300), use_container_width=True,
+                                config={"displayModeBar": False})
+    return
 
 
 # --------------------------------------------------------------------- main
-st.sidebar.title("Motion Intelligence")
-st.sidebar.caption("Pattern Recognition - Pattern Pulse")
-page = st.sidebar.radio("Page", ["Data", "Models", "Predict"])
-st.sidebar.divider()
-st.sidebar.caption("Educational project. Public dataset (UCI HAR); no personal or medical data.")
+page = None
+if hasattr(st, "segmented_control"):
+    page = st.segmented_control("", ["Data", "Models", "Predict"], default="Data",
+                                selection_mode="single", label_visibility="collapsed")
+    page = page or "Data"
+else:
+    page = st.radio("Page", ["Data", "Models", "Predict"], horizontal=True)
 
 {"Data": page_data, "Models": page_models, "Predict": page_predict}[page]()
+
+st.markdown(
+    '<p style="color:#6B7A8C;font-size:.78rem;margin-top:2rem;text-align:center;">'
+    'Motion Intelligence &middot; Pattern Recognition (PR-2026) &middot; Team Pattern Pulse &middot; '
+    'educational project on a public dataset (UCI HAR), no personal or medical data.</p>',
+    unsafe_allow_html=True,
+)
