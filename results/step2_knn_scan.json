@@ -1,0 +1,76 @@
+{
+  "scan": [
+    {
+      "k": 1,
+      "f1_macro": 0.8436,
+      "f1_macro_std": 0.0105,
+      "accuracy": 0.8451
+    },
+    {
+      "k": 3,
+      "f1_macro": 0.8583,
+      "f1_macro_std": 0.0062,
+      "accuracy": 0.86
+    },
+    {
+      "k": 5,
+      "f1_macro": 0.8719,
+      "f1_macro_std": 0.0116,
+      "accuracy": 0.8739
+    },
+    {
+      "k": 7,
+      "f1_macro": 0.8739,
+      "f1_macro_std": 0.0121,
+      "accuracy": 0.8757
+    },
+    {
+      "k": 9,
+      "f1_macro": 0.877,
+      "f1_macro_std": 0.0132,
+      "accuracy": 0.879
+    },
+    {
+      "k": 11,
+      "f1_macro": 0.8783,
+      "f1_macro_std": 0.0114,
+      "accuracy": 0.8803
+    },
+    {
+      "k": 13,
+      "f1_macro": 0.8811,
+      "f1_macro_std": 0.0155,
+      "accuracy": 0.8832
+    },
+    {
+      "k": 15,
+      "f1_macro": 0.8827,
+      "f1_macro_std": 0.015,
+      "accuracy": 0.8846
+    },
+    {
+      "k": 17,
+      "f1_macro": 0.8809,
+      "f1_macro_std": 0.0145,
+      "accuracy": 0.8829
+    },
+    {
+      "k": 19,
+      "f1_macro": 0.8812,
+      "f1_macro_std": 0.0157,
+      "accuracy": 0.8835
+    },
+    {
+      "k": 21,
+      "f1_macro": 0.8838,
+      "f1_macro_std": 0.016,
+      "accuracy": 0.8858
+    },
+    {
+      "k": 25,
+      "f1_macro": 0.8825,
+      "f1_macro_std": 0.0178,
+      "accuracy": 0.8849
+    }
+  ]
+}

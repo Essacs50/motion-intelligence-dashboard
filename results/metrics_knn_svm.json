@@ -1,0 +1,320 @@
+{
+  "data": {
+    "train_windows": 7352,
+    "test_windows": 2947,
+    "train_subjects": 21
+  },
+  "models": {
+    "knn": {
+      "name": "KNN",
+      "best_params": {
+        "n_neighbors": 21,
+        "weights": "distance",
+        "p": 1
+      },
+      "cv": {
+        "accuracy": 0.8986,
+        "accuracy_std": 0.0194,
+        "f1_macro": 0.8971,
+        "f1_macro_std": 0.0193,
+        "precision_macro": 0.9089,
+        "precision_macro_std": 0.0203,
+        "recall_macro": 0.8964,
+        "recall_macro_std": 0.0186,
+        "fold_scores_accuracy": [
+          0.8761,
+          0.8737,
+          0.9132,
+          0.9163,
+          0.9136
+        ],
+        "fold_scores_f1_macro": [
+          0.8693,
+          0.879,
+          0.9091,
+          0.9186,
+          0.9094
+        ],
+        "fit_seconds_total": 0.7
+      },
+      "test": {
+        "accuracy": 0.9049881235154394,
+        "precision_macro": 0.9150850157965221,
+        "recall_macro": 0.8986832611470336,
+        "f1_macro": 0.9006741573920128,
+        "f1_weighted": 0.9034716150615159,
+        "confusion_matrix": [
+          [
+            491,
+            2,
+            3,
+            0,
+            0,
+            0
+          ],
+          [
+            39,
+            431,
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            50,
+            60,
+            310,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0,
+            388,
+            101,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            14,
+            518,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            5,
+            3,
+            529
+          ]
+        ],
+        "confusion_pairs": [
+          {
+            "true": "SITTING",
+            "predicted": "STANDING",
+            "count": 101
+          },
+          {
+            "true": "WALKING_DOWNSTAIRS",
+            "predicted": "WALKING_UPSTAIRS",
+            "count": 60
+          },
+          {
+            "true": "WALKING_DOWNSTAIRS",
+            "predicted": "WALKING",
+            "count": 50
+          },
+          {
+            "true": "WALKING_UPSTAIRS",
+            "predicted": "WALKING",
+            "count": 39
+          },
+          {
+            "true": "STANDING",
+            "predicted": "SITTING",
+            "count": 14
+          }
+        ]
+      },
+      "per_class": {
+        "WALKING": {
+          "precision": 0.8466,
+          "recall": 0.9899,
+          "f1": 0.9126,
+          "support": 496
+        },
+        "WALKING_UPSTAIRS": {
+          "precision": 0.8725,
+          "recall": 0.9151,
+          "f1": 0.8933,
+          "support": 471
+        },
+        "WALKING_DOWNSTAIRS": {
+          "precision": 0.9873,
+          "recall": 0.7381,
+          "f1": 0.8447,
+          "support": 420
+        },
+        "SITTING": {
+          "precision": 0.9533,
+          "recall": 0.7902,
+          "f1": 0.8641,
+          "support": 491
+        },
+        "STANDING": {
+          "precision": 0.8328,
+          "recall": 0.9737,
+          "f1": 0.8977,
+          "support": 532
+        },
+        "LAYING": {
+          "precision": 0.9981,
+          "recall": 0.9851,
+          "f1": 0.9916,
+          "support": 537
+        }
+      },
+      "fit_seconds": 0.2
+    },
+    "svm": {
+      "name": "SVM (RBF)",
+      "best_params": {
+        "C": 1,
+        "gamma": "scale"
+      },
+      "cv": {
+        "accuracy": 0.9338,
+        "accuracy_std": 0.0237,
+        "f1_macro": 0.9324,
+        "f1_macro_std": 0.0239,
+        "precision_macro": 0.9385,
+        "precision_macro_std": 0.0201,
+        "recall_macro": 0.9334,
+        "recall_macro_std": 0.0233,
+        "fold_scores_accuracy": [
+          0.9194,
+          0.9192,
+          0.9693,
+          0.907,
+          0.9543
+        ],
+        "fold_scores_f1_macro": [
+          0.9152,
+          0.9199,
+          0.9686,
+          0.906,
+          0.9524
+        ],
+        "fit_seconds_total": 6.3
+      },
+      "test": {
+        "accuracy": 0.9535120461486257,
+        "precision_macro": 0.9545758219440185,
+        "recall_macro": 0.9515439333587574,
+        "f1_macro": 0.95246802794843,
+        "f1_weighted": 0.9533681195147549,
+        "confusion_matrix": [
+          [
+            488,
+            4,
+            4,
+            0,
+            0,
+            0
+          ],
+          [
+            12,
+            458,
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            8,
+            36,
+            376,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0,
+            447,
+            41,
+            2
+          ],
+          [
+            0,
+            0,
+            0,
+            28,
+            504,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            537
+          ]
+        ],
+        "confusion_pairs": [
+          {
+            "true": "SITTING",
+            "predicted": "STANDING",
+            "count": 41
+          },
+          {
+            "true": "WALKING_DOWNSTAIRS",
+            "predicted": "WALKING_UPSTAIRS",
+            "count": 36
+          },
+          {
+            "true": "STANDING",
+            "predicted": "SITTING",
+            "count": 28
+          },
+          {
+            "true": "WALKING_UPSTAIRS",
+            "predicted": "WALKING",
+            "count": 12
+          },
+          {
+            "true": "WALKING_DOWNSTAIRS",
+            "predicted": "WALKING",
+            "count": 8
+          }
+        ]
+      },
+      "per_class": {
+        "WALKING": {
+          "precision": 0.9606,
+          "recall": 0.9839,
+          "f1": 0.9721,
+          "support": 496
+        },
+        "WALKING_UPSTAIRS": {
+          "precision": 0.9178,
+          "recall": 0.9724,
+          "f1": 0.9443,
+          "support": 471
+        },
+        "WALKING_DOWNSTAIRS": {
+          "precision": 0.9869,
+          "recall": 0.8952,
+          "f1": 0.9388,
+          "support": 420
+        },
+        "SITTING": {
+          "precision": 0.9411,
+          "recall": 0.9104,
+          "f1": 0.9255,
+          "support": 491
+        },
+        "STANDING": {
+          "precision": 0.9248,
+          "recall": 0.9474,
+          "f1": 0.9359,
+          "support": 532
+        },
+        "LAYING": {
+          "precision": 0.9963,
+          "recall": 1.0,
+          "f1": 0.9981,
+          "support": 537
+        }
+      },
+      "fit_seconds": 9.6
+    }
+  }
+}

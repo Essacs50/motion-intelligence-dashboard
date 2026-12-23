@@ -1,0 +1,29 @@
+{
+  "n_dropped": 21,
+  "rows": [
+    {
+      "model": "KNN",
+      "features": "561 published",
+      "cv_f1": 0.8971,
+      "test_f1": 0.9007
+    },
+    {
+      "model": "KNN",
+      "features": "540 deduped",
+      "cv_f1": 0.8956,
+      "test_f1": 0.8976
+    },
+    {
+      "model": "SVM",
+      "features": "561 published",
+      "cv_f1": 0.9324,
+      "test_f1": 0.9525
+    },
+    {
+      "model": "SVM",
+      "features": "540 deduped",
+      "cv_f1": 0.9327,
+      "test_f1": 0.9539
+    }
+  ]
+}

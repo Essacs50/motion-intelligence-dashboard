@@ -1,0 +1,218 @@
+{
+  "n_clusters": 6,
+  "silhouette": 0.1207,
+  "davies_bouldin": 2.5784,
+  "calinski_harabasz": 739.2,
+  "adjusted_rand_index": 0.4574,
+  "normalized_mutual_info": 0.5978,
+  "inertia": 1719687.4,
+  "clusters": [
+    {
+      "cluster": 0,
+      "size": 300,
+      "dominant_activity": "STANDING",
+      "dominant_share": 0.437,
+      "activity_counts": {
+        "WALKING": 0,
+        "WALKING_UPSTAIRS": 0,
+        "WALKING_DOWNSTAIRS": 0,
+        "SITTING": 107,
+        "STANDING": 131,
+        "LAYING": 62
+      }
+    },
+    {
+      "cluster": 1,
+      "size": 559,
+      "dominant_activity": "WALKING_DOWNSTAIRS",
+      "dominant_share": 0.458,
+      "activity_counts": {
+        "WALKING": 228,
+        "WALKING_UPSTAIRS": 75,
+        "WALKING_DOWNSTAIRS": 256,
+        "SITTING": 0,
+        "STANDING": 0,
+        "LAYING": 0
+      }
+    },
+    {
+      "cluster": 2,
+      "size": 96,
+      "dominant_activity": "WALKING_DOWNSTAIRS",
+      "dominant_share": 0.698,
+      "activity_counts": {
+        "WALKING": 29,
+        "WALKING_UPSTAIRS": 0,
+        "WALKING_DOWNSTAIRS": 67,
+        "SITTING": 0,
+        "STANDING": 0,
+        "LAYING": 0
+      }
+    },
+    {
+      "cluster": 3,
+      "size": 732,
+      "dominant_activity": "WALKING_UPSTAIRS",
+      "dominant_share": 0.541,
+      "activity_counts": {
+        "WALKING": 239,
+        "WALKING_UPSTAIRS": 396,
+        "WALKING_DOWNSTAIRS": 97,
+        "SITTING": 0,
+        "STANDING": 0,
+        "LAYING": 0
+      }
+    },
+    {
+      "cluster": 4,
+      "size": 466,
+      "dominant_activity": "LAYING",
+      "dominant_share": 0.998,
+      "activity_counts": {
+        "WALKING": 0,
+        "WALKING_UPSTAIRS": 0,
+        "WALKING_DOWNSTAIRS": 0,
+        "SITTING": 1,
+        "STANDING": 0,
+        "LAYING": 465
+      }
+    },
+    {
+      "cluster": 5,
+      "size": 794,
+      "dominant_activity": "STANDING",
+      "dominant_share": 0.505,
+      "activity_counts": {
+        "WALKING": 0,
+        "WALKING_UPSTAIRS": 0,
+        "WALKING_DOWNSTAIRS": 0,
+        "SITTING": 383,
+        "STANDING": 401,
+        "LAYING": 10
+      }
+    }
+  ],
+  "crosstab": [
+    [
+      0,
+      0,
+      0,
+      0,
+      107,
+      131,
+      62
+    ],
+    [
+      1,
+      228,
+      75,
+      256,
+      0,
+      0,
+      0
+    ],
+    [
+      2,
+      29,
+      0,
+      67,
+      0,
+      0,
+      0
+    ],
+    [
+      3,
+      239,
+      396,
+      97,
+      0,
+      0,
+      0
+    ],
+    [
+      4,
+      0,
+      0,
+      0,
+      1,
+      0,
+      465
+    ],
+    [
+      5,
+      0,
+      0,
+      0,
+      383,
+      401,
+      10
+    ]
+  ],
+  "scan": [
+    {
+      "k": 2,
+      "inertia": 2237634.8,
+      "silhouette": 0.4041,
+      "calinski_harabasz": 6197.7,
+      "davies_bouldin": 1.0469
+    },
+    {
+      "k": 3,
+      "inertia": 1975827.6,
+      "silhouette": 0.3276,
+      "calinski_harabasz": 3995.9,
+      "davies_bouldin": 1.7208
+    },
+    {
+      "k": 4,
+      "inertia": 1866216.8,
+      "silhouette": 0.1617,
+      "calinski_harabasz": 2963.9,
+      "davies_bouldin": 2.2281
+    },
+    {
+      "k": 5,
+      "inertia": 1777380.5,
+      "silhouette": 0.1364,
+      "calinski_harabasz": 2425.5,
+      "davies_bouldin": 2.4092
+    },
+    {
+      "k": 6,
+      "inertia": 1719750.2,
+      "silhouette": 0.1091,
+      "calinski_harabasz": 2054.4,
+      "davies_bouldin": 2.3752
+    },
+    {
+      "k": 7,
+      "inertia": 1678250.1,
+      "silhouette": 0.0869,
+      "calinski_harabasz": 1784.3,
+      "davies_bouldin": 2.6249
+    },
+    {
+      "k": 8,
+      "inertia": 1641308.9,
+      "silhouette": 0.0877,
+      "calinski_harabasz": 1587.3,
+      "davies_bouldin": 2.5397
+    },
+    {
+      "k": 9,
+      "inertia": 1602130.5,
+      "silhouette": 0.0859,
+      "calinski_harabasz": 1445.1,
+      "davies_bouldin": 2.5093
+    }
+  ],
+  "chosen_k": 6,
+  "activity_names": {
+    "1": "WALKING",
+    "2": "WALKING_UPSTAIRS",
+    "3": "WALKING_DOWNSTAIRS",
+    "4": "SITTING",
+    "5": "STANDING",
+    "6": "LAYING"
+  }
+}

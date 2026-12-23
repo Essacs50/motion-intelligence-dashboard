@@ -1,0 +1,40 @@
+{
+  "best_params": {
+    "C": 1,
+    "gamma": "scale"
+  },
+  "cv_f1_macro": 0.9324,
+  "n_trials": 3,
+  "trials": [
+    {
+      "params": {
+        "C": 1,
+        "gamma": "scale"
+      },
+      "cv_f1_macro": 0.9324,
+      "cv_f1_macro_std": 0.0239,
+      "cv_accuracy": 0.9338,
+      "fit_seconds": 6.8
+    },
+    {
+      "params": {
+        "C": 100,
+        "gamma": "scale"
+      },
+      "cv_f1_macro": 0.9316,
+      "cv_f1_macro_std": 0.0251,
+      "cv_accuracy": 0.9326,
+      "fit_seconds": 5.9
+    },
+    {
+      "params": {
+        "C": 10,
+        "gamma": "scale"
+      },
+      "cv_f1_macro": 0.9314,
+      "cv_f1_macro_std": 0.0234,
+      "cv_accuracy": 0.9324,
+      "fit_seconds": 6.0
+    }
+  ]
+}

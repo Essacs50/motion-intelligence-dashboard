@@ -1,0 +1,63 @@
+{
+  "stats": {
+    "features": [
+      "jerk_index",
+      "angular_linear_coupling"
+    ],
+    "jerk_index": {
+      "static_mean": 0.0027,
+      "dynamic_mean": 0.0866,
+      "ratio": 31.5
+    },
+    "angular_linear_coupling": {
+      "walking": 0.1632,
+      "upstairs": -0.1412,
+      "downstairs": 0.1146
+    },
+    "correlation_between_the_two": -0.103
+  },
+  "ablation": [
+    {
+      "model": "KNN",
+      "features": "540 published features",
+      "cv_f1_macro": 0.8971,
+      "cv_f1_macro_std": 0.0193,
+      "test_f1_macro": 0.9007,
+      "seconds": 19.2
+    },
+    {
+      "model": "KNN",
+      "features": "540 + 2 team features",
+      "cv_f1_macro": 0.8975,
+      "cv_f1_macro_std": 0.0204,
+      "test_f1_macro": 0.9006,
+      "seconds": 19.3
+    },
+    {
+      "model": "SVM (RBF)",
+      "features": "540 published features",
+      "cv_f1_macro": 0.9324,
+      "cv_f1_macro_std": 0.0239,
+      "test_f1_macro": 0.9525,
+      "seconds": 14.4
+    },
+    {
+      "model": "SVM (RBF)",
+      "features": "540 + 2 team features",
+      "cv_f1_macro": 0.9315,
+      "cv_f1_macro_std": 0.0239,
+      "test_f1_macro": 0.9539,
+      "seconds": 14.3
+    }
+  ],
+  "ranges": {
+    "jerk_index": [
+      0.0008,
+      0.2275
+    ],
+    "angular_linear_coupling": [
+      -0.8686,
+      0.9729
+    ]
+  }
+}

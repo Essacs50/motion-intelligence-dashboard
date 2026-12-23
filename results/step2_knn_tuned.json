@@ -1,0 +1,88 @@
+{
+  "best_params": {
+    "n_neighbors": 21,
+    "weights": "distance",
+    "p": 1
+  },
+  "cv_f1_macro": 0.8971,
+  "n_trials": 7,
+  "trials": [
+    {
+      "params": {
+        "n_neighbors": 21,
+        "weights": "distance",
+        "p": 1
+      },
+      "cv_f1_macro": 0.8971,
+      "cv_f1_macro_std": 0.0193,
+      "cv_accuracy": 0.8986,
+      "fit_seconds": 0.7
+    },
+    {
+      "params": {
+        "n_neighbors": 21,
+        "weights": "uniform",
+        "p": 1
+      },
+      "cv_f1_macro": 0.8962,
+      "cv_f1_macro_std": 0.0199,
+      "cv_accuracy": 0.8978,
+      "fit_seconds": 0.7
+    },
+    {
+      "params": {
+        "n_neighbors": 25,
+        "weights": "distance",
+        "p": 1
+      },
+      "cv_f1_macro": 0.8962,
+      "cv_f1_macro_std": 0.0214,
+      "cv_accuracy": 0.8977,
+      "fit_seconds": 0.7
+    },
+    {
+      "params": {
+        "n_neighbors": 15,
+        "weights": "distance",
+        "p": 1
+      },
+      "cv_f1_macro": 0.8928,
+      "cv_f1_macro_std": 0.0182,
+      "cv_accuracy": 0.8945,
+      "fit_seconds": 0.6
+    },
+    {
+      "params": {
+        "n_neighbors": 11,
+        "weights": "distance",
+        "p": 1
+      },
+      "cv_f1_macro": 0.8923,
+      "cv_f1_macro_std": 0.0175,
+      "cv_accuracy": 0.8941,
+      "fit_seconds": 0.7
+    },
+    {
+      "params": {
+        "n_neighbors": 15,
+        "weights": "uniform",
+        "p": 1
+      },
+      "cv_f1_macro": 0.8922,
+      "cv_f1_macro_std": 0.019,
+      "cv_accuracy": 0.8939,
+      "fit_seconds": 0.6
+    },
+    {
+      "params": {
+        "n_neighbors": 11,
+        "weights": "uniform",
+        "p": 1
+      },
+      "cv_f1_macro": 0.8912,
+      "cv_f1_macro_std": 0.0177,
+      "cv_accuracy": 0.8931,
+      "fit_seconds": 0.6
+    }
+  ]
+}

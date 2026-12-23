@@ -1,0 +1,36 @@
+{
+  "rows": [
+    {
+      "model": "KNN",
+      "setting": "none",
+      "cv_f1_macro": 0.8971,
+      "cv_f1_macro_std": 0.0193,
+      "test_f1_macro": 0.9007,
+      "fit_seconds": 0.7
+    },
+    {
+      "model": "KNN",
+      "setting": "pca",
+      "cv_f1_macro": 0.8712,
+      "cv_f1_macro_std": 0.0163,
+      "test_f1_macro": 0.8636,
+      "fit_seconds": 0.9
+    },
+    {
+      "model": "SVM (RBF)",
+      "setting": "none",
+      "cv_f1_macro": 0.9324,
+      "cv_f1_macro_std": 0.0239,
+      "test_f1_macro": 0.9525,
+      "fit_seconds": 6.9
+    },
+    {
+      "model": "SVM (RBF)",
+      "setting": "pca",
+      "cv_f1_macro": 0.8994,
+      "cv_f1_macro_std": 0.0257,
+      "test_f1_macro": 0.9196,
+      "fit_seconds": 2.0
+    }
+  ]
+}
