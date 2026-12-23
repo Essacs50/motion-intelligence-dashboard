@@ -346,24 +346,27 @@ def page_models():
 
 
 def _prediction_cards(out: pd.DataFrame) -> None:
-    cols = st.columns(2, gap="medium")
-    for i, row in out.reset_index(drop=True).iterrows():
-        ok = row.get("correct")
-        pill = ""
-        if ok is not None and not pd.isna(ok):
-            pill = (f'<span class="pill ok">correct</span>' if bool(ok)
-                    else f'<span class="pill no">missed</span>')
-        truth = (f'<div class="meta">true: {row["true activity"]}</div>'
-                 if "true activity" in row and not pd.isna(row["true activity"]) else "")
-        html = (
-            f'<div class="row-card">'
-            f'<div class="name">{row["predicted activity"]} {pill}</div>'
-            f'<div class="meta">{row["arabic"]} &middot; row {int(row["row"])} &middot; '
-            f'probability {row["probability"]:.3f} &middot; cluster {int(row["cluster"])}</div>'
-            f'{truth}</div>'
-        )
-        with cols[i % 2]:
-            st.markdown(html, unsafe_allow_html=True)
+    """One card per window, two per row on desktop and in reading order on mobile."""
+    for start in range(0, len(out), 2):
+        pair = out.iloc[start:start + 2]
+        cols = st.columns(len(pair), gap="medium")
+        for (_, row), col in zip(pair.iterrows(), cols):
+            ok = row.get("correct")
+            pill = ""
+            if ok is not None and not pd.isna(ok):
+                pill = (f'<span class="pill ok">correct</span>' if bool(ok)
+                        else f'<span class="pill no">missed</span>')
+            truth = (f'<div class="meta">true: {row["true activity"]}</div>'
+                     if "true activity" in row and not pd.isna(row["true activity"]) else "")
+            html = (
+                f'<div class="row-card">'
+                f'<div class="name">{row["predicted activity"]} {pill}</div>'
+                f'<div class="meta">{row["arabic"]} &middot; row {int(row["row"])} &middot; '
+                f'probability {row["probability"]:.3f} &middot; cluster {int(row["cluster"])}</div>'
+                f'{truth}</div>'
+            )
+            with col:
+                st.markdown(html, unsafe_allow_html=True)
 
 
 def page_predict():
